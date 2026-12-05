@@ -1,0 +1,18 @@
+% What to send the print shop: a standard 24in x 36in sheet with the 24x33 design
+% top-aligned, and trim ticks 33in from the top. Trim the bottom 3in off along the ticks.
+\documentclass{article}
+\usepackage[paperwidth=24in,paperheight=36in,margin=0pt]{geometry}
+\usepackage{pdfpages}
+\usepackage{tikz}
+\begin{document}
+\includepdf[noautoscale, scale=2.4, offset=0 1.5in, pagecommand={%
+  \begin{tikzpicture}[remember picture, overlay, line width=1pt, gray]
+    % trim line sits 3in above the bottom edge; ticks stay in the waste strip
+    \foreach \x/\d in {0in/1, 24in/-1} {
+      \draw ([xshift=\x, yshift=3in-0.15in]current page.south west) -- ++(0,-0.6in);
+      \draw ([xshift=\x+\d*0.15in, yshift=3in]current page.south west) -- ++(\d*0.6in,0);
+    }
+    \node[font=\huge\sffamily, gray, align=center] at ([yshift=1.5in]current page.south)
+      {trim here $\uparrow$\quad 3\,in waste strip \quad final size 24\,in $\times$ 33\,in \quad trim here $\uparrow$};
+  \end{tikzpicture}}]{poster-body.pdf}
+\end{document}

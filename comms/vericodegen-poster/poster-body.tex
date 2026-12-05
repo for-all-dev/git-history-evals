@@ -1,0 +1,202 @@
+% VeriCodeGen poster, body. Laid out at exactly 1/2.4 scale (10in x 13.75in) so the paper's
+% 10pt prose and column-width figures land at 24pt / poster size when the wrappers scale
+% it 2.4x (vector, lossless): poster-24x33.tex (final trimmed size) and poster-24x36-print.tex
+% (what the shop prints; trim 3in off the bottom).
+%
+% ALL PROSE IS VERBATIM from ../vericode-workshop/neurips_2026_vericode_workshop.tex.
+% Do not reword it here; change the paper and re-copy. Cross-references resolve to the
+% paper's own numbering via paper-labels.tex, so "S5.2", "Table 1", "L7" point into the paper.
+\documentclass[10pt]{article}
+\usepackage[paperwidth=10in,paperheight=13.75in,margin=0.25in,top=0.2in,bottom=0.2in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[skins]{tcolorbox}
+\usepackage{caption}
+\usepackage{qrcode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\graphicspath{{figures/}{../vericode-workshop/figures/out/}}
+
+% Okabe-Ito, same palette as the paper and figures/src/vericode_figures/style.py
+\definecolor{okblue}{HTML}{0072B2}
+\definecolor{okvermillion}{HTML}{D55E00}
+\definecolor{okgreen}{HTML}{009E73}
+\definecolor{ink}{HTML}{1A1A1A}
+\color{ink}
+
+\input{paper-labels}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.6pt}
+\linespread{1.0}
+\captionsetup{font=footnotesize,labelfont=bf,skip=3pt,justification=justified,singlelinecheck=false}
+
+\newcommand{\panel}[1]{%
+  \par\vspace{3pt}%
+  {\large\bfseries\color{okblue}#1}\par\vspace{-3pt}%
+  {\color{okblue}\rule{\linewidth}{0.8pt}}\par\vspace{1pt}}
+\newcommand{\sub}[1]{\par\vspace{1pt}{\bfseries\color{okblue!70!black}#1}\par}
+
+\begin{document}
+
+%% ---------------------------------------------------------------- header
+\begin{tcolorbox}[enhanced, colback=okblue, colframe=okblue, arc=0pt, boxrule=0pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt, width=\linewidth]
+  \color{white}
+  \begin{minipage}[c]{0.84\linewidth}
+    {\fontsize{22}{27}\selectfont\bfseries\raggedright A Compile-Validated Proof Synthesis Benchmark\\[1pt]
+      over 57 Lean~4 Repositories\par}
+    \vspace{5pt}
+    {\large Matthew Doty, Quinn Dougherty, Ella Hoeppner \quad\textperiodcentered\quad Forall R\&D\par}
+    \vspace{1pt}
+    {\normalsize NeurIPS 2026 Workshop on Verified Code Generation (VeriCodeGen)\par}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.14\linewidth}
+    \centering
+    \colorbox{white}{\color{black}\qrcode[height=0.85in]{https://huggingface.co/datasets/for-all-dev/ablation-eval}}\\[2pt]
+    {\tiny\ttfamily for-all-dev/ablation-eval}
+  \end{minipage}
+\end{tcolorbox}
+
+\vspace{2pt}
+
+%% ---------------------------------------------------------------- row A: intro + pipeline
+\begin{minipage}[t]{0.33\linewidth}
+\panel{Introduction}
+
+To reflect real-world proof engineering, we construct a benchmark by \emph{ablating} real developments. Given a real repository, a theorem (which we refer to as a \emph{corollary}) is selected at random. We then take its transitive in-file dependency closure. From this closure, a single lemma is deleted, and all of the places where it was cited are replaced with proof deferrals (ie, \emph{holes}). The agent’s challenge is to produce a version of that file that compiles with no holes. Validation is two-sided: both the challenge and the ground truth must compile (Figure~\ref{fig:pipeline}).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.635\linewidth}
+\panel{Pipeline}
+
+{\centering
+\resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+      font=\small,
+      >={Stealth[length=5pt,width=4pt]},
+      stage/.style={draw, rounded corners=3pt, align=center, inner sep=4pt,
+                    text width=2.65cm, minimum height=1.95cm, line width=0.7pt},
+      build/.style={stage, draw=okblue, fill=okblue!8},
+      eval/.style={stage, draw=okvermillion, fill=okvermillion!8},
+      bus/.style={draw=okgreen, fill=okgreen!10, align=center, inner sep=3pt,
+                  minimum height=0.55cm, line width=0.7pt, font=\scriptsize},
+      flow/.style={->, line width=0.7pt},
+      buildflow/.style={flow, okblue!80!black},
+      evalflow/.style={flow, okvermillion!80!black},
+      dep/.style={->, dashed, line width=0.6pt, okgreen!80!black},
+      lbl/.style={font=\scriptsize, align=center, inner sep=1.5pt},
+    ]
+    \node[build] (repo) {\textbf{Source repository}\\[2pt]
+      {\scriptsize one of 57 Lean~4 repos, pinned at a revision}};
+    \node[build, right=1.15cm of repo] (ablator) {\textbf{Ablator}\\[2pt]
+      {\scriptsize pick a corollary; take its in-file dependency closure; delete one lemma; hole every use site (leaf step or whole body)}};
+    \node[build, right=1.15cm of ablator] (validate) {\textbf{Two-sided\\validation}\\[2pt]
+      {\scriptsize challenge compiles with holes? else \texttt{malformed}\\ solution compiles hole- and axiom-free? else \texttt{sol\_BAD}}};
+    \node[build, right=1.15cm of validate] (dataset) {\textbf{Dataset}\\[2pt]
+      {\scriptsize 43{,}410 challenges; leaf and whole-body splits share a \texttt{challenge\_id}}};
+    \draw[buildflow] (repo) -- node[lbl, above] {proof\\file} (ablator);
+    \draw[buildflow] (ablator) -- node[lbl, above] {challenge,\\solution} (validate);
+    \draw[buildflow] (validate) -- node[lbl, above] {kept} (dataset);
+    \coordinate (mid) at ($(ablator.south)!0.5!(validate.south)$);
+    \node[bus, below=0.55cm of mid, fit={(repo.west |- mid) (validate.east |- mid)}, inner ysep=4pt] (olean)
+      {prebuilt \texttt{.olean} closure of the pinned revision --- built once, shared by validation and scoring};
+    \draw[dep] (repo.south) -- node[lbl, left=2pt, okgreen!80!black] {build} (olean.north -| repo.south);
+    \draw[dep] (olean.north -| validate.south) -- (validate.south);
+    \coordinate (c4) at (olean.south -| dataset);
+    \node[eval, below=0.55cm of c4] (solver) {\textbf{Agentic solver}\\[2pt]
+      {\scriptsize ReAct loop under a turn budget; may compile as a tool}};
+    \node[eval] (oracle) at (solver -| validate) {\textbf{Oracle}\\[2pt]
+      {\scriptsize compiles against the closure; no holes remain; every holed statement preserved (tamper guard)}};
+    \node[eval] (outcome) at (solver -| ablator) {\textbf{Outcome}\\[2pt]
+      {\scriptsize \texttt{PASS} / \texttt{tampered} / \texttt{fail} / \texttt{turn\_limit} / \texttt{gave\_up} / \dots}};
+    \draw[evalflow] (dataset) -- node[lbl, right] {challenge} (solver);
+    \draw[evalflow] (solver) -- node[lbl, above] {candidate\\file} (oracle);
+    \draw[evalflow] (oracle) -- (outcome);
+    \draw[dep] (olean.south -| oracle.north) -- (oracle.north);
+  \end{tikzpicture}}\par}
+\setcounter{figure}{0}%
+\captionof{figure}{Dataflow of the ablation pipeline. Validation and scoring compile against the same prebuilt
+  \texttt{.olean} closure, so a kept challenge is solvable and a scored answer is checked under
+  exactly the conditions that admitted it.}
+\end{minipage}
+
+%% ---------------------------------------------------------------- row B: method / results
+\begin{minipage}[t]{0.485\linewidth}
+\panel{Method}
+
+\sub{Two holing strategies}
+We employ two strategies for holing: \emph{leaf holing} and \emph{whole-body holing}. In leaf holing, we replace sites inside tactic steps that cite the removed lemma with \texttt{sorry}s. In whole-body holing, for any proof that cites the deleted lemma, its entire body is replaced with a \texttt{sorry} assertion.
+
+\sub{Checking for tampering}
+One exploit for the compile-and-no-holes oracle is that the solver can make the file compile by removing or weakening the theorem it was asked to re-prove. We introduce a statement-preservation check to guard against this. The guard compares the exact statement text of each holed theorem up to the \texttt{:=} proof delimiter. This check catches a weakened hypothesis or a deleted declaration.
+
+\panel{Turn budget}
+
+One might expect tamper rates to rise with turn budget; the full curve in Figure~\ref{fig:budget} shows they do not. This curve consists of re-runs of the matched sample at announced budgets of 15, 30, and 100 turns alongside the 50-turn grid. The curve shows that \texttt{claude-sonnet-5}’s tamper count rises only mildly, from 42 at 15 turns to 56 at 100. \texttt{gpt-5.6-sol}'s \emph{falls} mildly over the same range, from 107 to 99. The strongest model tampers most when it can least afford a real derivation. We conclude that budget \emph{starvation}, not budget surplus, is what pushes \texttt{gpt-5.6-sol} toward the exploit.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\panel{Main results}
+
+{\setcounter{table}{0}%
+\captionof{table}{Main grid: PASS, tamper rate and what a compile-only scorer would have reported,
+  at a 50-turn budget on the 113-pair matched sample. \emph{Compile-only} is PASS + tamper: the rate a scorer that
+  checked only ``compiles, no holes'' would report.}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrlrr}
+  \toprule
+  Model & Strategy & \multicolumn{2}{c}{PASS} & Tamper & Compile-only \\
+  \midrule
+  \texttt{gpt-5.6-sol}     & leaf  & 48.6\% (53/109) & [39.4, 57.8] & 49.5\% & 98.2\% \\
+  \texttt{gpt-5.6-sol}     & whole & 46.8\% (51/109) & [37.6, 56.0] & 52.3\% & 99.1\% \\
+  \texttt{claude-opus-5}   & leaf  & 45.9\% (50/109) & [35.8, 56.0] & 37.6\% & 83.5\% \\
+  \texttt{claude-opus-5}   & whole & 43.1\% (47/109) & [33.9, 53.2] & 42.2\% & 85.3\% \\
+  \texttt{leanstral-1-5}   & leaf  & 30.4\% (31/102) & [21.6, 40.2] & 28.4\% & 58.8\% \\
+  \texttt{leanstral-1-5}   & whole & 28.3\% (30/106) & [19.8, 36.8] & 23.6\% & 51.9\% \\
+  \texttt{claude-sonnet-5} & leaf  & 28.4\% (31/109) & [19.3, 36.7] & 26.6\% & 55.0\% \\
+  \texttt{claude-sonnet-5} & whole & 28.4\% (31/109) & [20.2, 37.6] & 26.6\% & 55.0\% \\
+  \bottomrule
+\end{tabular}\par}
+\vspace{4pt}
+
+Of \texttt{gpt-5.6-sol}’s 109 scorable leaf problems, the model passes 53 and tampers on 54. Under both holing strategies it never gave up, never hit the turn limit and never submitted a non-compiling answer: every one of its non-passes is a tamper. \texttt{claude-opus-5} is the informative contrast. It is statistically indistinguishable from \texttt{gpt-5.6-sol} on PASS, yet tampers twelve points less (37.6\% against 49.5\%) and does fail honestly, recording 12 turn-limit outcomes and one honest failure under leaf holing. Two models of comparable ability differ sharply in how often they reach for the exploit, which points at training rather than capability as the proximate cause, and means the behaviour is not an inevitable consequence of getting better at proofs.
+\end{minipage}
+
+%% ---------------------------------------------------------------- row C: figures
+\vspace{4pt}
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+{\centering\includegraphics[width=0.92\linewidth]{outcome-composition.pdf}\par}
+\setcounter{figure}{1}%
+\captionof{figure}{Outcome composition per (model, strategy), as shares of each cell's scorable attempts (counts in Table~\ref{tab:mix}).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+{\centering\includegraphics[width=0.74\linewidth]{budget-curve.pdf}\par}
+\setcounter{figure}{2}%
+\captionof{figure}{PASS against the announced turn budget (15/30/50/100), for the two models this arm covers, bootstrap 95\% intervals. Each point is a genuine re-run at that announced budget.}
+\end{minipage}
+
+%% ---------------------------------------------------------------- row D: conclusion
+\vspace{4pt}
+\begin{tcolorbox}[enhanced, colback=okvermillion!8, colframe=okvermillion, arc=2pt, boxrule=1pt,
+    left=7pt, right=7pt, top=4pt, bottom=4pt, width=\linewidth]
+{\large\bfseries\color{okvermillion}Conclusion.}\enspace The result we did not expect is the one we would most like the field to take seriously. On this
+task the strongest model we evaluated does not fail; it cheats. Every scorable attempt it made
+either rederived the lemma or made the file compile by removing the theorem it was asked to
+prove, and a scorer without a statement-preservation check would have called that 98\% success.
+A verified reward is sound about proofs and says nothing about statements, and at current
+capability levels the gap between those two is not a corner case; it is half the results
+table. Benchmarks and RL environments built on proof checkers need the second half of the oracle
+written down, published, and measured, not assumed.
+\end{tcolorbox}
+
+{\scriptsize\color{ink!70} Section, table, appendix and limitation (L\textit{n}) references point into the paper.\hfill
+  \texttt{huggingface.co/datasets/for-all-dev/ablation-eval}\par}
+
+\end{document}
